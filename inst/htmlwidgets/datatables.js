@@ -434,6 +434,11 @@ HTMLWidgets.widget({
       return $.inArray(val, $.makeArray(array)) > -1;
     };
 
+    var updatingSearch = false;
+    var drawSearch = function() {
+      if (!updatingSearch) table.draw();
+    };
+
     // search the i-th column
     var searchColumn = function(i, value) {
       var regex = false, ci = true;
@@ -523,12 +528,12 @@ HTMLWidgets.widget({
               if (value.length) $input.trigger('input');
               $input.attr('title', $input.val());
               if (server) {
-                searchColumn(i, value.length ? JSON.stringify(value) : '').draw();
-                return;
+                searchColumn(i, value.length ? JSON.stringify(value) : '');
+              } else {
+                // turn off filter if nothing selected
+                $td.data('filter', value.length > 0);
               }
-              // turn off filter if nothing selected
-              $td.data('filter', value.length > 0);
-              table.draw();  // redraw table, and filters will be applied
+              drawSearch();
             }
           }, data.filterSettings.select));
           filter[0].selectize.on('blur', function() {
@@ -537,7 +542,8 @@ HTMLWidgets.widget({
           filter.next('div').css('margin-bottom', 'auto');
         } else if (type === 'character') {
           var fun = function() {
-            searchColumn(i, $input.val()).draw();
+            searchColumn(i, $input.val());
+            drawSearch();
           };
           // throttle searching for server-side processing
           var throttledFun = $.fn.dataTable.util.throttle(fun, options.searchDelay);
@@ -707,11 +713,8 @@ HTMLWidgets.widget({
             }
             updateSliderText(val[0], val[1]);
             if (e.type === 'slide') return;  // no searching when sliding only
-            if (server) {
-              searchColumn(i, $td.data('filter') ? ival : '').draw();
-              return;
-            }
-            table.draw();
+            if (server) searchColumn(i, $td.data('filter') ? ival : '');
+            drawSearch();
           };
           filter.on({
             set: updateSlider,
@@ -1410,23 +1413,38 @@ HTMLWidgets.widget({
     }
 
     methods.updateSearch = function(keywords) {
-      if (keywords.global !== null)
-        $(table.table().container()).find('input[type=search]').first()
-             .val(keywords.global).trigger('input');
-      var columns = keywords.columns;
-      if (!filterRow || columns === null) return;
-      filterRow.toArray().map(function(td, i) {
-        var v = typeof columns === 'string' ? columns : columns[i];
-        if (typeof v === 'undefined') {
-          console.log('The search keyword for column ' + i + ' is undefined')
-          return;
+      var redraw = false;
+      if (keywords.global !== null) {
+        var $search = $(table.table().container()).find('input[type=search]').first();
+        if ($search.length && table.search() !== keywords.global) {
+          var settings = table.settings()[0].oPreviousSearch;
+          // Set the search before notifying the input so it does not draw.
+          table.search(keywords.global, settings.bRegex, settings.bSmart, settings.bCaseInsensitive);
+          redraw = true;
         }
-        // Update column search string and values on linked filter widgets.
-        // 'input' for factor and char filters, 'change' for numeric filters.
-        $(td).find('input').first().val(v).trigger('input', [true]).trigger('change');
-      });
-      table.draw();
-    }
+        $search.val(keywords.global).trigger('input');
+      }
+      var columns = keywords.columns;
+      if (filterRow && columns !== null) {
+        updatingSearch = true;
+        try {
+          filterRow.each(function(i, td) {
+            var v = typeof columns === 'string' ? columns : columns[i];
+            if (typeof v === 'undefined') {
+              console.log('The search keyword for column ' + i + ' is undefined');
+              return;
+            }
+            // Keep the search value and the filter widgets in sync.
+            // 'input' for factor and char filters, 'change' for numeric filters.
+            $(td).find('input').first().val(v).trigger('input', [true]).trigger('change');
+          });
+        } finally {
+          updatingSearch = false;
+        }
+        redraw = true;
+      }
+      if (redraw) table.draw();
+    };
 
     methods.hideCols = function(hide, reset) {
       if (reset) table.columns().visible(true, false);
