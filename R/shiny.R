@@ -300,6 +300,45 @@ tempVarsPromiseDomain = function(env, ...) {
 #'   be automatically updated when a new row is added, e.g., the range of the
 #'   slider of a column will stay the same even if you have added a value
 #'   outside the range of the original data column.
+#' @examples
+#' if (interactive()) {
+#'   library(shiny)
+#'   library(DT)
+#'
+#'   ui <- fluidPage(DTOutput('tbl'))
+#'   server <- function(input, output, session) {
+#'     buttons <- list(
+#'       list(
+#'         extend = 'collection',
+#'         text = 'Select All',
+#'         action = JS("function() {
+#'           Shiny.setInputValue('select_all', true, {priority: 'event'});
+#'         }")
+#'       ),
+#'       list(
+#'         extend = 'collection',
+#'         text = 'Select None',
+#'         action = JS("function() {
+#'           Shiny.setInputValue('select_none', true, {priority: 'event'});
+#'         }")
+#'       )
+#'     )
+#'
+#'     output$tbl <- renderDT(
+#'       datatable(
+#'         iris,
+#'         selection = 'multiple',
+#'         extensions = 'Buttons',
+#'         options = list(dom = 'Bfrtip', buttons = buttons)
+#'       )
+#'     )
+#'
+#'     proxy <- dataTableProxy('tbl')
+#'     observeEvent(input$select_all, selectRows(proxy, seq_len(nrow(iris))))
+#'     observeEvent(input$select_none, selectRows(proxy, NULL))
+#'   }
+#'   shinyApp(ui, server)
+#' }
 #' @references <https://rstudio.github.io/DT/shiny.html>
 #' @rdname proxy
 #' @export
