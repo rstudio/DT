@@ -70,6 +70,8 @@ You may select rows, columns, or cells in the table, and obtain the indices of t
 
 The feature of row selection is enabled automatically when a table is embedded in a Shiny app. You can click on a row to toggle its selection status, and the indices of the selected rows are available through `input$tableId_rows_selected`. See [a live example here](https://yihui.shinyapps.io/DT-rows/). You can disable row selection by `datatable(..., selection = 'none')`, or use the single selection mode by `selection = 'single'`. The default selection mode is multiple selections (try the table below).
 
+With multiple row selection in Shiny, click one row, then Shift-click an unselected row to select the range between them. Shift-clicking a selected row clears the range. This works with both client-side and server-side processing. Try it in the live Shiny example above.
+
 ```{r echo=FALSE}
 library(DT)
 datatable(head(iris), options = list(dom = 't'), callback = JS(
