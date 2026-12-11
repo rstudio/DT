@@ -34,7 +34,10 @@
 #'   sliders are used to filter numeric/date/time columns, select lists are used
 #'   for factor columns, and text input boxes are used for character columns; if
 #'   you want more control over the styles of filters, you can provide a named
-#'   list to this argument; see Details for more
+#'   list to this argument. Column filters require searching to be enabled. To
+#'   hide the table-wide search box while keeping the column filters, omit `f`
+#'   from `options$dom`, for example `options = list(dom = 'lrtip')`. See Details
+#'   for more.
 #' @param escape whether to escape HTML entities in the table: `TRUE` means
 #'   to escape the whole table, and `FALSE` means not to escape it;
 #'   alternatively, you can specify numeric column indices or column names to
