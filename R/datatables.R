@@ -757,14 +757,18 @@ columnFilterRow = function(filters, options = list()) {
   defaults = list(clear = TRUE, plain = FALSE, vertical = FALSE, opacity = 1)
   options = modifyList(defaults, options)
 
+  # JavaScript number attributes and CSS opacity require a decimal point.
+  htmlNumber = function(x) format(x, trim = TRUE, digits = 15L, decimal.mark = '.')
+  opacity = htmlNumber(options$opacity)
+
   tds = lapply(filters, function(f) {
     p = f$params
 
     # create HTML for the control element
     ctrl = if (f$control == 'slider') {
       tags$div(
-        style = paste0('display: none;position: absolute;width: 200px;opacity: ', options$opacity),
-        tags$div(`data-min` = p$min, `data-max` = p$max, `data-scale` = p$scale),
+        style = paste0('display: none;position: absolute;width: 200px;opacity: ', opacity),
+        tags$div(`data-min` = htmlNumber(p$min), `data-max` = htmlNumber(p$max), `data-scale` = p$scale),
         if (options$vertical) tagList(
           tags$span(style = 'position: absolute; bottom: 0px; left: 15px;'),
           tags$span(style = 'display: none;', HTML('&nbsp;')),

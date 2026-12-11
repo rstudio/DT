@@ -230,3 +230,19 @@ assert("buttons load", {
   (out$x$extensions[[1]][1] %==% "Buttons")
   (unlist(out$x$options$buttons) %==% c("excel", "csv", "pdf"))
 })
+
+assert('numeric filter attributes use a decimal point', {
+  filter_html = function(decimal_mark, scipen) {
+    old = options(OutDec = decimal_mark, scipen = scipen)
+    on.exit(options(old))
+
+    data = data.frame(
+      fraction = c(1.25, 10.5),
+      whole = 1:2,
+      day = as.Date(c('2024-01-01', '2024-01-10'))
+    )
+    datatable(data, filter = list(position = 'top', opacity = 0.5))$x$filterHTML
+  }
+  (identical(filter_html('.', 0), filter_html(',', 0)))
+  (identical(filter_html('.', -9), filter_html(',', -9)))
+})
